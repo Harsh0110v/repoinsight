@@ -116,8 +116,7 @@ class DatasetStorage:
                 f"Dataset not found: {file_path}"
             )
 
-        return pd.read_json(
-            file_path,
-            orient="records",
-            convert_dates=False
-        )
+        with file_path.open("r", encoding="utf-8") as file:
+            records = json.load(file)
+
+        return pd.DataFrame(records)
