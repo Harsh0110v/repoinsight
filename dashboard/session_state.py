@@ -1,6 +1,5 @@
 import streamlit as st
 
-
 DEFAULT_STATE = {
     "repository_url": "",
     "repository_owner": "",
@@ -13,9 +12,10 @@ DEFAULT_STATE = {
     "ranked_issues": None,
     "duplicate_candidates": None,
     "analysis_completed": False,
-    "analysis_time": None
+    "analysis_time": None,
+    "code_analysis_result": None,
+    "code_analysis_repository": "",
 }
-
 
 def initialize_session_state():
     for key, value in DEFAULT_STATE.items():

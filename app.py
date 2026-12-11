@@ -1,5 +1,5 @@
 import streamlit as st
-from dashboard.components.styles import apply_styles
+
 from dashboard.config import (
     APP_NAME,
     APP_VERSION,
@@ -12,6 +12,7 @@ from dashboard.session_state import (
 )
 
 from dashboard.components import export_panel
+from dashboard.components.styles import apply_styles
 
 from dashboard.views import (
     overview,
@@ -20,6 +21,7 @@ from dashboard.views import (
     duplicate_detection,
     priority_prediction,
     repository_analytics,
+    code_risk_analysis,
     research_evaluation
 )
 
@@ -39,13 +41,14 @@ PAGE_RENDERERS = {
     "Duplicate Detection": duplicate_detection.render,
     "Priority Prediction": priority_prediction.render,
     "Repository Analytics": repository_analytics.render,
+    "Code Risk Analysis": code_risk_analysis.render,
     "Research Evaluation": research_evaluation.render
 }
 
 
 def main():
     apply_styles()
-    initialize_session_state()
+
     initialize_session_state()
 
     with st.sidebar:
