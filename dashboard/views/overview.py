@@ -1,119 +1,129 @@
 import streamlit as st
 
-from dashboard.config import APP_DESCRIPTION
-from dashboard.session_state import has_repository_data
+
+def navigate_to(page):
+    st.session_state["navigation_page"] = page
 
 
 def render():
+
     st.title("RepoInsight")
 
-    st.subheader(APP_DESCRIPTION)
-
-    st.write(
-        "Analyze GitHub repositories, identify important "
-        "issues, detect potential duplicates and explore "
-        "repository activity using data-driven techniques."
+    st.subheader(
+        "Intelligent GitHub Issue Prioritization "
+        "and Repository Analytics"
     )
 
-    st.divider()
+    st.write(
+        "RepoInsight is a data-driven application designed "
+        "to help software development teams analyze GitHub "
+        "repositories, prioritize issues, identify duplicate "
+        "reports, assess code risks and recommend potential "
+        "contributors."
+    )
 
-    st.header("Repository Overview")
+    st.info(
+        "Get started by selecting a feature below or "
+        "using the navigation menu in the sidebar."
+    )
 
-    first, second, third, fourth = st.columns(4)
+    col1, col2, col3, col4 = st.columns(4)
 
-    if has_repository_data():
-        dataset = st.session_state.raw_dataset
-
-        total = len(dataset)
-
-        open_count = (
-            dataset["state"] == "open"
-        ).sum()
-
-        closed_count = (
-            dataset["state"] == "closed"
-        ).sum()
-
-        duplicates = (
-            st.session_state.duplicate_candidates
-        )
-
-        duplicate_count = (
-            len(duplicates)
-            if duplicates is not None
-            else 0
-        )
-
-        first.metric("Total Issues", total)
-        second.metric("Open Issues", int(open_count))
-        third.metric("Closed Issues", int(closed_count))
-        fourth.metric("Duplicate Candidates", duplicate_count)
-
-    else:
-        first.metric("Total Issues", "—")
-        second.metric("Open Issues", "—")
-        third.metric("Closed Issues", "—")
-        fourth.metric("Duplicate Candidates", "—")
-
-        st.info(
-            "Select Repository Analysis from the "
-            "sidebar to get started."
-        )
+    col1.metric("Application Features", "8")
+    col2.metric("Priority Levels", "4")
+    col3.metric("Priority Risk Factors", "5")
+    col4.metric("Research Dataset", "2,061")
 
     st.divider()
 
-    st.header("Application Features")
+    st.subheader("Application Features")
 
-    left, right = st.columns(2)
+    st.write(
+        "Explore the capabilities of RepoInsight by "
+        "selecting one of the features below."
+    )
 
-    with left:
-        st.subheader("Repository Analysis")
-
-        st.write(
-            "Collect and process GitHub issue data "
-            "using the GitHub API."
+    features = [
+        (
+            "Repository Analysis",
+            "Collect and analyze GitHub repository data, "
+            "issue information and repository statistics."
+        ),
+        (
+            "Issue Prioritization",
+            "Identify important issues using an explainable "
+            "multi-factor priority scoring algorithm."
+        ),
+        (
+            "Duplicate Detection",
+            "Discover potentially duplicate GitHub issues "
+            "using TF-IDF and cosine similarity."
+        ),
+        (
+            "Priority Prediction",
+            "Predict issue priority using machine learning "
+            "and severity-based recommendations."
+        ),
+        (
+            "Repository Analytics",
+            "Explore issue trends, community engagement, "
+            "activity timelines and repository statistics."
+        ),
+        (
+            "Code Risk Analysis",
+            "Identify code complexity, potential security "
+            "vulnerabilities and code quality concerns."
+        ),
+        (
+            "Developer Recommendations",
+            "Find potential contributors based on historical "
+            "issue participation and textual similarity."
+        ),
+        (
+            "Research Evaluation",
+            "Explore machine learning performance, research "
+            "experiments, comparative analysis and limitations."
         )
+    ]
 
-        st.subheader("Issue Prioritization")
+    columns = st.columns(2)
 
-        st.write(
-            "Rank open issues using explainable "
-            "multi-factor priority scoring."
-        )
+    for index, (name, description) in enumerate(features):
 
-        st.subheader("Duplicate Detection")
+        with columns[index % 2]:
 
-        st.write(
-            "Identify potentially related issues "
-            "using textual similarity."
-        )
+            with st.container(border=True):
 
-    with right:
-        st.subheader("Priority Prediction")
+                st.markdown(f"### {name}")
 
-        st.write(
-            "Predict issue priority using supervised "
-            "machine learning models."
-        )
+                st.write(description)
 
-        st.subheader("Repository Analytics")
-
-        st.write(
-            "Explore issue distributions, engagement "
-            "and repository activity."
-        )
-
-        st.subheader("Research Evaluation")
-
-        st.write(
-            "Explore model comparisons, ablation studies "
-            "and cross-repository experiments."
-        )
+                st.button(
+                    f"Open {name}",
+                    key=f"overview_feature_{index}",
+                    use_container_width=True,
+                    on_click=navigate_to,
+                    args=(name,)
+                )
 
     st.divider()
+
+    st.subheader("About RepoInsight")
+
+    st.write(
+        "RepoInsight combines data science, machine learning "
+        "and software engineering techniques to support "
+        "repository maintenance and informed decision-making."
+    )
 
     st.caption(
-        "RepoInsight provides decision support. "
-        "Predictions and heuristic scores require "
-        "human review."
+        "University Research Project | "
+        "Data Science and Software Engineering"
+    )
+
+    st.warning(
+        "RepoInsight provides decision-support recommendations. "
+        "Its predictions, risk scores and developer recommendations "
+        "should be reviewed by human maintainers before making "
+        "important decisions."
     )

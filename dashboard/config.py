@@ -5,8 +5,7 @@ APP_DESCRIPTION = (
     "and Repository Analytics"
 )
 
-APP_VERSION = "0.2.0"
-
+APP_VERSION = "0.3.0"
 NAVIGATION_PAGES = [
     "Overview",
     "Repository Analysis",
@@ -15,5 +14,6 @@ NAVIGATION_PAGES = [
     "Priority Prediction",
     "Repository Analytics",
     "Code Risk Analysis",
+    "Developer Recommendations",
     "Research Evaluation"
 ]

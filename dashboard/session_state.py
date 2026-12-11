@@ -15,6 +15,10 @@ DEFAULT_STATE = {
     "analysis_time": None,
     "code_analysis_result": None,
     "code_analysis_repository": "",
+    "developer_analysis_result": None,
+    "developer_repository_url": "",
+    "developer_recommendations": None,
+    "developer_issue_title": "",
 }
 
 def initialize_session_state():

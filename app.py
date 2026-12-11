@@ -11,8 +11,8 @@ from dashboard.session_state import (
     reset_repository_analysis
 )
 
-from dashboard.components import export_panel
 from dashboard.components.styles import apply_styles
+from dashboard.components import export_panel
 
 from dashboard.views import (
     overview,
@@ -22,6 +22,7 @@ from dashboard.views import (
     priority_prediction,
     repository_analytics,
     code_risk_analysis,
+    developer_recommendation,
     research_evaluation
 )
 
@@ -42,16 +43,19 @@ PAGE_RENDERERS = {
     "Priority Prediction": priority_prediction.render,
     "Repository Analytics": repository_analytics.render,
     "Code Risk Analysis": code_risk_analysis.render,
+    "Developer Recommendations": developer_recommendation.render,
     "Research Evaluation": research_evaluation.render
 }
 
 
 def main():
+
     apply_styles()
 
     initialize_session_state()
 
     with st.sidebar:
+
         st.title(APP_NAME)
 
         st.caption("GitHub Issue Intelligence")
@@ -61,24 +65,32 @@ def main():
         selected_page = st.radio(
             "Navigation",
             NAVIGATION_PAGES,
-            label_visibility="collapsed"
+            key="navigation_page"
         )
 
         st.divider()
 
-        if st.session_state.repository_name:
-            st.caption("Active Repository")
+        repository_url = st.session_state.get(
+            "repository_url", ""
+        )
 
-            st.write(
-                f"{st.session_state.repository_owner}/"
-                f"{st.session_state.repository_name}"
-            )
+        if repository_url:
+
+            st.markdown("### Active Repository")
+
+            st.write(repository_url)
+
+        else:
+
+            st.caption("No repository analyzed yet.")
 
         if st.button(
             "Reset Analysis",
             use_container_width=True
         ):
+
             reset_repository_analysis()
+
             st.rerun()
 
         st.divider()
@@ -87,15 +99,15 @@ def main():
 
         st.caption("University Research Project")
 
-    renderer = PAGE_RENDERERS.get(selected_page)
+    renderer = PAGE_RENDERERS.get(
+        selected_page,
+        overview.render
+    )
 
-    if renderer:
-        renderer()
-
-    else:
-        st.error("Selected page is unavailable.")
+    renderer()
 
     if selected_page == "Repository Analysis":
+
         export_panel.render()
 
 
