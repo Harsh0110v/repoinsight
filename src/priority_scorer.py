@@ -8,15 +8,12 @@ from src.scoring_config import PRIORITY_WEIGHTS
 
 
 class PriorityScorer:
-
     def __init__(self):
         self.severity = SeverityScorer()
         self.engagement = EngagementScorer()
         self.temporal = TemporalScorer()
         self.repository = RepositoryScorer()
-
         self.weights = PRIORITY_WEIGHTS.copy()
-
         self.validate_weights()
 
     def validate_weights(self):
@@ -24,63 +21,31 @@ class PriorityScorer:
             not math.isfinite(weight) or weight < 0
             for weight in self.weights.values()
         ):
-            raise ValueError(
-                "Priority weights must be finite and non-negative."
-            )
+            raise ValueError("Priority weights must be finite and non-negative.")
 
-        if not math.isclose(
-            sum(self.weights.values()),
-            1.0
-        ):
-            raise ValueError(
-                "Priority weights must sum to 1."
-            )
+        if not math.isclose(sum(self.weights.values()), 1.0):
+            raise ValueError("Priority weights must sum to 1.")
 
     def calculate_score(self, dataframe):
         dataframe = dataframe.copy()
 
-        dataframe = self.severity.calculate_score(
-            dataframe
-        )
+        for scorer in [self.severity, self.engagement, self.temporal, self.repository]:
+            dataframe = scorer.calculate_score(dataframe)
 
-        dataframe = self.engagement.calculate_score(
-            dataframe
-        )
-
-        dataframe = self.temporal.calculate_score(
-            dataframe
-        )
-
-        dataframe = self.repository.calculate_score(
-            dataframe
-        )
-
-        factors = {
-            "severity": "normalized_severity",
-            "engagement": "normalized_engagement",
-            "age": "normalized_age",
-            "inactivity": "normalized_inactivity",
-            "repository": "normalized_repository"
-        }
-
+        factors = ["severity", "engagement", "age", "inactivity", "repository"]
         contribution_columns = []
 
-        for factor, column in factors.items():
+        for factor in factors:
             contribution = f"{factor}_contribution"
-
             dataframe[contribution] = (
-                dataframe[column]
-                * self.weights[factor]
-                * 100
+                dataframe[f"normalized_{factor}"] * self.weights[factor] * 100
             )
-
             contribution_columns.append(contribution)
 
         dataframe["priority_score"] = (
             dataframe[contribution_columns]
             .sum(axis=1, min_count=len(factors))
-            .clip(lower=0, upper=100)
+            .clip(0, 100)
             .round(2)
         )
-
         return dataframe

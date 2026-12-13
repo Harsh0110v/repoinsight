@@ -7,28 +7,18 @@ from src.github_client import GitHubAPIError
 
 
 class RepositoryCollector:
-
     def __init__(self):
         self.builder = DatasetBuilder()
         self.storage = DatasetStorage()
 
-    def collect_repositories(
-        self,
-        repository_urls,
-        state="all",
-        max_pages=5
-    ):
+    def collect_repositories(self, repository_urls, state="all", max_pages=5):
         datasets = []
         results = []
         visited = set()
 
         for repository_url in repository_urls:
-
             try:
-                owner, repository = parse_repository_url(
-                    repository_url
-                )
-
+                owner, repository = parse_repository_url(repository_url)
                 repository_name = f"{owner}/{repository}"
 
                 if repository_name.lower() in visited:
@@ -37,10 +27,7 @@ class RepositoryCollector:
                 visited.add(repository_name.lower())
 
                 dataframe = self.builder.build_dataset(
-                    owner,
-                    repository,
-                    state=state,
-                    max_pages=max_pages
+                    owner, repository, state=state, max_pages=max_pages
                 )
 
                 if dataframe.empty:
@@ -49,21 +36,10 @@ class RepositoryCollector:
                         "status": "empty",
                         "issues": 0
                     })
-
                     continue
 
-                self.storage.save_csv(
-                    dataframe,
-                    owner,
-                    repository
-                )
-
-                self.storage.save_json(
-                    dataframe,
-                    owner,
-                    repository
-                )
-
+                self.storage.save_csv(dataframe, owner, repository)
+                self.storage.save_json(dataframe, owner, repository)
                 datasets.append(dataframe)
 
                 results.append({
@@ -81,22 +57,13 @@ class RepositoryCollector:
                 })
 
         if datasets:
-            combined_dataset = pd.concat(
-                datasets,
-                ignore_index=True
-            )
-
+            combined_dataset = pd.concat(datasets, ignore_index=True)
             combined_dataset = combined_dataset.drop_duplicates(
                 subset=["issue_id"]
             ).reset_index(drop=True)
-
         else:
             combined_dataset = pd.DataFrame(
-                columns=[
-                    "repository_owner",
-                    "repository",
-                    *self.builder.columns
-                ]
+                columns=["repository_owner", "repository", *self.builder.columns]
             )
 
-        return combined_dataset, results    
+        return combined_dataset, results

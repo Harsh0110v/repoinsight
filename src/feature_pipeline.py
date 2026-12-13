@@ -6,7 +6,6 @@ from src.repository_features import RepositoryFeatures
 
 
 class FeaturePipeline:
-
     def __init__(self):
         self.temporal = TemporalFeatures()
         self.engagement = EngagementFeatures()
@@ -15,25 +14,8 @@ class FeaturePipeline:
         self.repository = RepositoryFeatures()
 
     def run(self, dataframe, reference_time=None):
-        dataframe = self.temporal.generate_features(
-            dataframe,
-            reference_time=reference_time
-        )
-
-        dataframe = self.engagement.generate_features(
-            dataframe
-        )
-
-        dataframe = self.text.generate_features(
-            dataframe
-        )
-
-        dataframe = self.severity.generate_features(
-            dataframe
-        )
-
-        dataframe = self.repository.generate_features(
-            dataframe
-        )
-
-        return dataframe
+        dataframe = self.temporal.generate_features(dataframe, reference_time=reference_time)
+        dataframe = self.engagement.generate_features(dataframe)
+        dataframe = self.text.generate_features(dataframe)
+        dataframe = self.severity.generate_features(dataframe)
+        return self.repository.generate_features(dataframe)

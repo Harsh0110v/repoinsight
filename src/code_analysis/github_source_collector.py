@@ -6,25 +6,18 @@ from urllib.parse import quote
 
 from src.github_client import GitHubClient, GitHubAPIError
 from src.url_parser import parse_repository_url
-
-from src.code_analysis.config import (
-    SUPPORTED_EXTENSIONS,
-    MAX_SOURCE_FILES,
-    MAX_FILE_SIZE_BYTES,
-    EXCLUDED_DIRECTORIES
-)
-
 from src.code_analysis.path_validator import PathValidator
+from src.code_analysis.config import (
+    SUPPORTED_EXTENSIONS, MAX_SOURCE_FILES,
+    MAX_FILE_SIZE_BYTES, EXCLUDED_DIRECTORIES
+)
 
 
 class GitHubSourceCollector:
-
     def __init__(self):
-
         self.client = GitHubClient()
 
     def is_supported(self, item):
-
         raw_path = item.get("path", "")
 
         if not PathValidator.is_safe(raw_path):
@@ -41,49 +34,26 @@ class GitHubSourceCollector:
         if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             return False
 
-        if any(
-            part.lower() in EXCLUDED_DIRECTORIES
-            for part in path.parts[:-1]
-        ):
+        if any(part.lower() in EXCLUDED_DIRECTORIES for part in path.parts[:-1]):
             return False
 
         size = item.get("size", 0)
-
-        if not isinstance(size, int):
-            return False
-
-        if size < 0 or size > MAX_FILE_SIZE_BYTES:
-            return False
-
-        return True
+        return isinstance(size, int) and 0 <= size <= MAX_FILE_SIZE_BYTES
 
     def collect(self, repository_url, destination):
-
-        owner, repository = parse_repository_url(
-            repository_url
-        )
-
-        metadata = self.client.get_repository(
-            owner,
-            repository
-        )
-
+        owner, repository = parse_repository_url(repository_url)
+        metadata = self.client.get_repository(owner, repository)
         branch = metadata.get("default_branch", "main")
-
         encoded_branch = quote(branch, safe="")
+        endpoint = f"/repos/{owner}/{repository}/git"
 
         tree_response = self.client.get(
-            f"/repos/{owner}/{repository}/git/trees/"
-            f"{encoded_branch}",
+            f"{endpoint}/trees/{encoded_branch}",
             params={"recursive": "1"}
         )
 
         candidates = sorted(
-            [
-                item
-                for item in tree_response.get("tree", [])
-                if self.is_supported(item)
-            ],
+            [item for item in tree_response.get("tree", []) if self.is_supported(item)],
             key=lambda item: item["path"]
         )
 
@@ -95,92 +65,49 @@ class GitHubSourceCollector:
         downloaded_paths = set()
 
         for item in candidates[:MAX_SOURCE_FILES]:
-
             relative_path = item["path"]
 
             try:
-
                 target = (root / relative_path).resolve()
 
                 if not target.is_relative_to(root):
-
-                    raise ValueError(
-                        "Unsafe destination path."
-                    )
+                    raise ValueError("Unsafe destination path.")
 
                 normalized_path = relative_path.casefold()
 
                 if normalized_path in downloaded_paths:
+                    raise ValueError("Duplicate destination path.")
 
-                    raise ValueError(
-                        "Duplicate destination path."
-                    )
-
-                blob = self.client.get(
-                    f"/repos/{owner}/{repository}/"
-                    f"git/blobs/{item['sha']}"
-                )
+                blob = self.client.get(f"{endpoint}/blobs/{item['sha']}")
 
                 if blob.get("encoding") != "base64":
+                    raise ValueError("Unsupported blob encoding.")
 
-                    raise ValueError(
-                        "Unsupported blob encoding."
-                    )
-
-                encoded_content = (
-                    blob["content"]
-                    .replace("\n", "")
-                    .replace("\r", "")
-                )
-
-                content = base64.b64decode(
-                    encoded_content,
-                    validate=True
-                )
+                encoded_content = blob["content"].replace("\n", "").replace("\r", "")
+                content = base64.b64decode(encoded_content, validate=True)
 
                 if len(content) > MAX_FILE_SIZE_BYTES:
+                    raise ValueError("Source file exceeds size limit.")
 
-                    raise ValueError(
-                        "Source file exceeds size limit."
-                    )
-
-                target.parent.mkdir(
-                    parents=True,
-                    exist_ok=True
-                )
-
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
-
                 downloaded_paths.add(normalized_path)
-
                 downloaded_files += 1
 
             except GitHubAPIError:
-
                 raise
 
             except (
-                OSError,
-                ValueError,
-                KeyError,
-                TypeError,
-                AttributeError,
-                binascii.Error
+                OSError, ValueError, KeyError, TypeError,
+                AttributeError, binascii.Error
             ) as error:
-
-                errors.append({
-                    "file": relative_path,
-                    "error": str(error)
-                })
+                errors.append({"file": relative_path, "error": str(error)})
 
         return {
             "repository": f"{owner}/{repository}",
             "branch": branch,
             "available_files": len(candidates),
             "downloaded_files": downloaded_files,
-            "tree_truncated": tree_response.get(
-                "truncated",
-                False
-            ),
+            "tree_truncated": tree_response.get("truncated", False),
             "errors": errors
         }

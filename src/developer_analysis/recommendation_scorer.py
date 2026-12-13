@@ -1,68 +1,37 @@
 import numpy as np
 
-from src.developer_analysis.config import (
-    RECOMMENDATION_WEIGHTS
-)
+from src.developer_analysis.config import RECOMMENDATION_WEIGHTS
 
 
 class RecommendationScorer:
-
     def normalize_logarithmic(self, values, cap):
-
-        values = values.astype(float).clip(
-            lower=0,
-            upper=cap
-        )
-
+        values = values.astype(float).clip(lower=0, upper=cap)
         return np.log1p(values) / np.log1p(cap)
 
     def calculate_scores(self, profiles):
-
         dataset = profiles.copy()
+        dataset["normalized_expertise"] = dataset["expertise_similarity"].clip(0, 1)
 
-        dataset["normalized_expertise"] = (
-            dataset["expertise_similarity"].clip(0, 1)
-        )
+        factors = {
+            "experience": ("historical_issues", 100),
+            "activity": ("recent_issues", 20),
+            "contributions": ("contributions", 2000)
+        }
 
-        dataset["normalized_experience"] = (
-            self.normalize_logarithmic(
-                dataset["historical_issues"],
-                cap=100
+        for factor, (column, cap) in factors.items():
+            dataset[f"normalized_{factor}"] = self.normalize_logarithmic(
+                dataset[column], cap
             )
-        )
 
-        dataset["normalized_activity"] = (
-            self.normalize_logarithmic(
-                dataset["recent_issues"],
-                cap=20
-            )
-        )
-
-        dataset["normalized_contributions"] = (
-            self.normalize_logarithmic(
-                dataset["contributions"],
-                cap=2000
-            )
-        )
+        contribution_columns = []
 
         for factor, weight in RECOMMENDATION_WEIGHTS.items():
-
-            dataset[f"{factor}_contribution"] = (
-                dataset[f"normalized_{factor}"]
-                * weight
-                * 100
-            ).round(2)
-
-        contribution_columns = [
-            f"{factor}_contribution"
-            for factor in RECOMMENDATION_WEIGHTS
-        ]
+            column = f"{factor}_contribution"
+            dataset[column] = (dataset[f"normalized_{factor}"] * weight * 100).round(2)
+            contribution_columns.append(column)
 
         dataset["recommendation_score"] = (
-            dataset[contribution_columns]
-            .sum(axis=1)
-            .clip(0, 100)
-            .round(2)
+            dataset[contribution_columns].sum(axis=1).clip(0, 100).round(2)
         )
 
         return dataset

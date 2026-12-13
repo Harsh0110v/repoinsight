@@ -11,7 +11,6 @@ from src.duplicate_pipeline import DuplicatePipeline
 
 
 class RepositoryService:
-
     def __init__(self):
         self.client = GitHubClient()
         self.dataset_builder = DatasetBuilder()
@@ -21,66 +20,33 @@ class RepositoryService:
         self.issue_ranker = IssueRanker()
         self.duplicate_pipeline = DuplicatePipeline()
 
-    def analyze_repository(
-        self,
-        repository_url,
-        max_pages=5,
-        duplicate_threshold=0.5
-    ):
+    def analyze_repository(self, repository_url, max_pages=5, duplicate_threshold=0.5):
         if max_pages < 1:
-            raise ValueError(
-                "At least one page must be collected."
-            )
+            raise ValueError("At least one page must be collected.")
 
-        owner, repository = parse_repository_url(
-            repository_url
-        )
-
-        metadata = self.client.get_repository(
-            owner,
-            repository
-        )
+        owner, repository = parse_repository_url(repository_url)
+        metadata = self.client.get_repository(owner, repository)
 
         raw_dataset = self.dataset_builder.build_dataset(
-            owner,
-            repository,
-            state="all",
-            max_pages=max_pages
+            owner, repository, state="all", max_pages=max_pages
         )
 
         if raw_dataset.empty:
-            raise ValueError(
-                "No issues were found in this repository sample."
-            )
+            raise ValueError("No issues were found in this repository sample.")
 
-        cleaned_dataset = self.cleaning_pipeline.run(
-            raw_dataset
-        )
+        cleaned_dataset = self.cleaning_pipeline.run(raw_dataset)
 
         if cleaned_dataset.empty:
-            raise ValueError(
-                "No valid issues remain after cleaning."
-            )
+            raise ValueError("No valid issues remain after cleaning.")
 
         reference_time = pd.Timestamp.now(tz="UTC")
-
         featured_dataset = self.feature_pipeline.run(
-            cleaned_dataset,
-            reference_time=reference_time
+            cleaned_dataset, reference_time=reference_time
         )
-
-        scored_dataset = self.priority_pipeline.run(
-            featured_dataset
-        )
-
-        ranked_issues = self.issue_ranker.rank_issues(
-            scored_dataset,
-            open_only=True
-        )
-
+        scored_dataset = self.priority_pipeline.run(featured_dataset)
+        ranked_issues = self.issue_ranker.rank_issues(scored_dataset, open_only=True)
         duplicate_candidates = self.duplicate_pipeline.run(
-            featured_dataset,
-            threshold=duplicate_threshold
+            featured_dataset, threshold=duplicate_threshold
         )
 
         return {

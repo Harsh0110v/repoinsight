@@ -6,18 +6,12 @@ from radon.raw import analyze
 
 
 class ComplexityAnalyzer:
-
     def analyze_file(self, file_path):
         with tokenize.open(file_path) as file:
             source = file.read()
 
         blocks = cc_visit(source)
-
-        complexities = [
-            block.complexity
-            for block in blocks
-        ]
-
+        complexities = [block.complexity for block in blocks]
         raw_metrics = analyze(source)
 
         return {
@@ -27,10 +21,6 @@ class ComplexityAnalyzer:
             "average_complexity": round(
                 sum(complexities) / len(complexities), 2
             ) if complexities else 0,
-            "maximum_complexity": max(
-                complexities, default=0
-            ),
-            "maintainability_index": round(
-                mi_visit(source, multi=True), 2
-            )
+            "maximum_complexity": max(complexities, default=0),
+            "maintainability_index": round(mi_visit(source, multi=True), 2)
         }

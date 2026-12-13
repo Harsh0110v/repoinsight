@@ -4,50 +4,28 @@ import sys
 
 
 class QualityAnalyzer:
-
     def analyze_file(self, file_path):
         result = subprocess.run(
             [
-                sys.executable,
-                "-m",
-                "ruff",
-                "check",
-                "--isolated",
-                "--no-cache",
-                "--select",
-                "E,F,B",
-                "--output-format",
-                "json",
-                str(file_path)
+                sys.executable, "-m", "ruff", "check",
+                "--isolated", "--no-cache", "--select", "E,F,B",
+                "--output-format", "json", str(file_path)
             ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30
+            capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=30
         )
 
         if result.returncode not in (0, 1):
-            raise RuntimeError(
-                f"Ruff analysis failed: {result.stderr}"
-            )
+            raise RuntimeError(f"Ruff analysis failed: {result.stderr}")
 
         findings = json.loads(result.stdout)
+        codes = [item.get("code") or "" for item in findings]
 
         return {
             "quality_findings": len(findings),
-            "error_findings": sum(
-                (item.get("code") or "").startswith("E")
-                for item in findings
-            ),
-            "pyflakes_findings": sum(
-                (item.get("code") or "").startswith("F")
-                for item in findings
-            ),
-            "bugbear_findings": sum(
-                (item.get("code") or "").startswith("B")
-                for item in findings
-            ),
+            "error_findings": sum(code.startswith("E") for code in codes),
+            "pyflakes_findings": sum(code.startswith("F") for code in codes),
+            "bugbear_findings": sum(code.startswith("B") for code in codes),
             "quality_details": [
                 {
                     "code": item.get("code"),

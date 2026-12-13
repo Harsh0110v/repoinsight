@@ -1,15 +1,12 @@
 from pathlib import Path
 
 from src.code_analysis.config import (
-    SUPPORTED_EXTENSIONS,
-    MAX_SOURCE_FILES,
-    MAX_FILE_SIZE_BYTES,
-    EXCLUDED_DIRECTORIES
+    SUPPORTED_EXTENSIONS, MAX_SOURCE_FILES,
+    MAX_FILE_SIZE_BYTES, EXCLUDED_DIRECTORIES
 )
 
 
 class FileCollector:
-
     def collect_files(self, directory):
         root = Path(directory).resolve()
 
@@ -19,16 +16,12 @@ class FileCollector:
         files = []
 
         for path in sorted(root.rglob("*")):
-
             if path.is_symlink() or not path.is_file():
                 continue
 
             relative_path = path.relative_to(root)
 
-            if any(
-                part in EXCLUDED_DIRECTORIES
-                for part in relative_path.parts
-            ):
+            if any(part in EXCLUDED_DIRECTORIES for part in relative_path.parts):
                 continue
 
             if not path.resolve().is_relative_to(root):

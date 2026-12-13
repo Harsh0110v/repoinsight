@@ -1,5 +1,4 @@
 class RiskExplainer:
-
     def explain(self, metrics):
         factors = {
             "Code complexity": metrics["complexity_contribution"],
@@ -15,34 +14,21 @@ class RiskExplainer:
         recommendations = []
 
         if metrics["high_security_findings"] > 0:
-            recommendations.append(
-                "Review high-severity security findings immediately."
-            )
-
+            recommendations.append("Review high-severity security findings immediately.")
         elif metrics["security_findings"] > 0:
-            recommendations.append(
-                "Investigate potential security weaknesses."
-            )
+            recommendations.append("Investigate potential security weaknesses.")
 
         if metrics["maximum_complexity"] >= 10:
-            recommendations.append(
-                "Consider simplifying complex functions."
-            )
+            recommendations.append("Consider simplifying complex functions.")
 
         if metrics["maintainability_index"] < 20:
-            recommendations.append(
-                "Review code maintainability and structure."
-            )
+            recommendations.append("Review code maintainability and structure.")
 
         if metrics["quality_findings"] > 0:
-            recommendations.append(
-                "Review reported code quality findings."
-            )
+            recommendations.append("Review reported code quality findings.")
 
         if not recommendations:
-            recommendations.append(
-                "Continue routine maintenance and code review."
-            )
+            recommendations.append("Continue routine maintenance and code review.")
 
         return {
             "main_risk_factor": main_factor,
