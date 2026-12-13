@@ -1,8 +1,8 @@
 import plotly.express as px
 import streamlit as st
-
+from src.csv_sanitizer import CSVSanitizer
 from src.github_client import GitHubAPIError
-
+from src.csv_sanitizer import CSVSanitizer
 from src.code_analysis.repository_code_service import (
     RepositoryCodeService
 )
@@ -312,7 +312,7 @@ def render_results(result):
 
     st.download_button(
         "Download Code Risk Report",
-        data=dataset.to_csv(index=False).encode("utf-8-sig"),
+        data=CSVSanitizer.to_csv(dataset),
         file_name="code_risk_report.csv",
         mime="text/csv"
     )

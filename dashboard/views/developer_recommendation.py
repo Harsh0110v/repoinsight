@@ -1,7 +1,7 @@
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-
+from src.csv_sanitizer import CSVSanitizer
 from src.github_client import GitHubAPIError
 from src.developer_analysis.developer_service import (
     DeveloperService
@@ -242,7 +242,7 @@ def render_recommendations(recommendations):
 
     st.download_button(
         "Download Recommendations",
-        data=display.to_csv(index=False).encode("utf-8-sig"),
+        data=CSVSanitizer.to_csv(display),
         file_name="developer_recommendations.csv",
         mime="text/csv"
     )

@@ -1,64 +1,68 @@
 import streamlit as st
 
 from dashboard.session_state import has_completed_analysis
+from src.csv_sanitizer import CSVSanitizer
 
 
 def dataframe_to_csv(dataframe):
-    return dataframe.to_csv(
-        index=False
-    ).encode("utf-8-sig")
+
+    return CSVSanitizer.to_csv(dataframe)
 
 
 def render():
+
     if not has_completed_analysis():
         return
 
     st.divider()
-
     st.subheader("Export Analysis Results")
 
-    repository = (
-        f"{st.session_state.repository_owner}_"
-        f"{st.session_state.repository_name}"
+    st.caption(
+        "Download repository data and analysis results "
+        "for further investigation or reporting."
     )
 
     exports = [
         (
-            "Collected Issues",
-            st.session_state.raw_dataset,
-            "collected_issues"
+            "Raw Issues",
+            "raw_dataset",
+            "raw_issues.csv"
         ),
         (
-            "Ranked Open Issues",
-            st.session_state.ranked_issues,
-            "ranked_issues"
+            "Ranked Issues",
+            "ranked_issues",
+            "ranked_issues.csv"
         ),
         (
             "Duplicate Candidates",
-            st.session_state.duplicate_candidates,
-            "duplicate_candidates"
+            "duplicate_candidates",
+            "duplicate_candidates.csv"
         ),
         (
-            "Complete Scored Dataset",
-            st.session_state.scored_dataset,
-            "scored_dataset"
+            "Scored Issues",
+            "scored_dataset",
+            "scored_issues.csv"
         )
     ]
 
     columns = st.columns(2)
 
-    for index, (label, dataset, suffix) in enumerate(exports):
-        with columns[index % 2]:
+    for index, (label, state_key, filename) in enumerate(
+        exports
+    ):
 
-            if dataset is None or dataset.empty:
-                st.caption(f"{label}: No records available.")
-                continue
+        dataframe = st.session_state.get(state_key)
+
+        if dataframe is None or dataframe.empty:
+            continue
+
+        with columns[index % 2]:
 
             st.download_button(
                 label=f"Download {label}",
-                data=dataframe_to_csv(dataset),
-                file_name=f"{repository}_{suffix}.csv",
+                data=dataframe_to_csv(dataframe),
+                file_name=filename,
                 mime="text/csv",
-                key=f"export_{suffix}",
+                key=f"export_{state_key}",
                 use_container_width=True
             )
